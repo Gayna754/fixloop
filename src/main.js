@@ -1,89 +1,264 @@
 import './style.css';
 
-const sampleIssue = {
+const demoIssue = {
   key: 'SUP-1842',
   summary: 'Checkout spins after applying a discount code',
   status: 'Waiting for engineering',
-  project: 'SUPPORT'
+  project: 'SUPPORT',
+  details: 'Synthetic demo report · The checkout page keeps loading after a shopper applies SAVE20. The order is not completed.'
 };
-const sampleRelated = [
-  { key: 'BUG-391', summary: 'Checkout does not finish when promo is applied', status: 'In Progress' },
-  { key: 'SUP-1827', summary: 'Customer sees a loading spinner after coupon entry', status: 'Open' },
-  { key: 'KB-204', summary: 'Troubleshooting failed discount codes', status: 'Published' }
+
+const demoCandidates = [
+  { key: 'BUG-391', summary: 'Checkout never finishes when a promo code is applied', status: 'In progress', kind: 'Engineering bug', updated: 'Updated 2h ago' },
+  { key: 'SUP-1827', summary: 'Spinner remains after entering a coupon on checkout', status: 'Open', kind: 'Support report', updated: 'Updated yesterday' },
+  { key: 'KB-204', summary: 'Troubleshooting failed discount codes', status: 'Published', kind: 'Knowledge article', updated: 'Updated 3d ago' },
+  { key: 'BUG-402', summary: 'Cart does not refresh after an invalid voucher is removed', status: 'In review', kind: 'Engineering bug', updated: 'Updated 4d ago' },
+  { key: 'SUP-1794', summary: 'Payment is declined on mobile Safari', status: 'Open', kind: 'Support report', updated: 'Updated 5d ago' },
+  { key: 'BUG-358', summary: 'Order confirmation page is slow after payment', status: 'Done', kind: 'Engineering bug', updated: 'Updated 1w ago' }
 ];
 
-const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-}[char]));
+const stopWords = new Set('a an and are as at be been but by can code did do does for from had has have how i in into is it its keeps of on or our page report remains after the then this to when with'.split(' '));
+const synonyms = new Map([
+  ['coupon', 'discount'], ['voucher', 'discount'], ['promo', 'discount'], ['promotional', 'discount'], ['discount', 'discount'],
+  ['spinner', 'loading'], ['spins', 'loading'], ['spinning', 'loading'], ['hangs', 'loading'], ['stuck', 'loading'], ['loading', 'loading'],
+  ['finishes', 'complete'], ['finish', 'complete'], ['completed', 'complete'], ['completion', 'complete'], ['complete', 'complete'],
+  ['cart', 'checkout'], ['checkout', 'checkout'], ['checkouts', 'checkout'], ['applies', 'apply'], ['applied', 'apply'], ['applying', 'apply'], ['apply', 'apply']
+]);
 
-function similarity(a, b) {
-  const words = (value) => new Set(value.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((word) => word.length > 2));
-  const left = words(a); const right = words(b);
-  const overlap = [...left].filter((word) => right.has(word)).length;
-  return Math.round((overlap / Math.max(1, new Set([...left, ...right]).size)) * 100);
+const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+const tokens = (value = '') => new Set(String(value).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((word) => word.length > 2 && !stopWords.has(word)).map((word) => synonyms.get(word) || word));
+
+function matchReport(report, candidate) {
+  const reportTokens = tokens(report);
+  const candidateTokens = tokens(candidate);
+  const shared = [...reportTokens].filter((token) => candidateTokens.has(token));
+  if (!shared.length) return { score: 0, shared };
+  const coverage = shared.length / Math.max(1, reportTokens.size);
+  const jaccard = shared.length / Math.max(1, new Set([...reportTokens, ...candidateTokens]).size);
+  return { score: Math.min(99, Math.round(coverage * 65 + jaccard * 35)), shared };
 }
 
-let issue = sampleIssue;
-let related = sampleRelated;
-let aiEnabled = false;
-let saved = new Set();
+let issue = { ...demoIssue };
+let candidates = [...demoCandidates];
+let reportDraft = issue.summary;
+let linkedKeys = new Set();
+let handoff = null;
+let busy = false;
+let notice = '';
+let liveJiraMode = false;
 
-async function loadIssue() {
-  try {
-    // Load the Forge bridge only inside Atlassian; standalone demo pages do not have that host bridge.
-    const { invoke } = await import('@forge/bridge');
-    const context = await invoke('getIssueContext');
-    if (context?.issue) {
-      issue = context.issue;
-      related = context.related || [];
-      document.querySelector('#mode-pill').textContent = 'LIVE JIRA';
-      document.querySelector('#mode-pill').classList.add('live');
-    }
-  } catch { /* Outside Forge, keep the sample demonstration available. */ }
-  render();
+function rankedCandidates() {
+  return candidates.map((candidate) => ({ ...candidate, ...matchReport(reportDraft, candidate.summary) }))
+    .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+}
+
+function matchLabel(score) {
+  if (score >= 55) return 'Strong signal';
+  if (score >= 30) return 'Worth reviewing';
+  if (score > 0) return 'Some overlap';
+  return 'No clear overlap';
 }
 
 function render() {
-  const matches = related.map((item) => ({ ...item, score: similarity(issue.summary, item.summary) }))
-    .sort((a, b) => b.score - a.score).slice(0, 4);
-  document.querySelector('#app').innerHTML = `
+  const ranked = rankedCandidates();
+  const matched = ranked.filter((candidate) => candidate.score > 0).length;
+  const linkedCount = linkedKeys.size;
+  const app = document.querySelector('#app');
+  app.innerHTML = `
     <main class="shell">
-      <header class="topbar"><a class="brand" href="#"><span class="brand-mark">↗</span> fixloop</a><span id="mode-pill" class="mode-pill">SAMPLE MODE</span><span class="avatar">G</span></header>
-      <section class="hero"><div><p class="eyebrow">SUPPORT → ENGINEERING → CUSTOMER</p><h1>Close the loop.<br><span>Keep people in it.</span></h1><p class="lede">Find related reports, give engineering the context they need, and keep support ready with a clear update.</p><div class="hero-actions"><button id="find-matches" class="button primary">✦ &nbsp; Find related work</button><button id="ai-toggle" class="button secondary">${aiEnabled ? 'AI assist: on' : 'AI assist: off'}</button></div></div><div class="loop-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="node node-support">SUPPORT</div><div class="node node-eng">ENGINEERING</div><div class="node node-customer">CUSTOMER</div><div class="loop-center">↗</div><span class="spark s1">✳</span><span class="spark s2">✦</span></div></section>
-      <section class="content-grid"><article class="panel issue-panel"><div class="panel-head"><div><p class="eyebrow">CURRENT REPORT</p><h2>${escapeHtml(issue.key)} <span class="status">${escapeHtml(issue.status)}</span></h2></div><span class="dots">•••</span></div><p class="issue-title">${escapeHtml(issue.summary)}</p><div class="issue-meta"><span>◉ ${escapeHtml(issue.project)}</span><span>◷ Updated just now</span><span>◌ Customer report</span></div><div class="divider"></div><div class="panel-head compact"><div><p class="eyebrow">POSSIBLE CONNECTIONS</p><h3>Related issues & knowledge</h3></div><span class="count">${matches.length} found</span></div><div class="match-list">${matches.map((item, i) => `<div class="match-row"><div class="match-icon ${item.key.startsWith('KB') ? 'kb' : ''}">${item.key.startsWith('KB') ? '▤' : '⌁'}</div><div class="match-copy"><div class="match-title"><strong>${escapeHtml(item.key)}</strong><span>${escapeHtml(item.status)}</span></div><p>${escapeHtml(item.summary)}</p><small>${i === 0 ? 'Strong wording overlap' : 'Similar terms in report'} · ${item.score}% match</small></div><button class="link-button ${saved.has(item.key) ? 'linked' : ''}" data-link="${escapeHtml(item.key)}">${saved.has(item.key) ? '✓ Linked' : '+ Link'}</button></div>`).join('')}</div><div class="note"><span>✦</span><p><strong>AI suggestions are a starting point.</strong> Review the ticket details before linking or sharing.</p></div></article>
-      <aside class="side-column"><article class="panel impact-card"><p class="eyebrow">WHY THIS MATTERS</p><div class="impact-number">${saved.size || 3}<span> reports</span></div><p class="muted">may describe one underlying issue. Connecting them helps teams avoid duplicate investigation.</p><div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><small>RELATED REPORTS THIS WEEK</small></article><article class="panel next-card"><p class="eyebrow">NEXT STEP</p><h3>Give engineering a useful handoff</h3><p class="muted">Create a draft with affected reports, key details, and a reproduction checklist for a teammate to review.</p><button id="draft-button" class="button dark">Prepare handoff draft <span>→</span></button><div id="draft-result" class="draft-result" hidden></div></article><p class="privacy">🔒 Ticket content stays in your workspace. AI assist is optional.</p></aside></section>
-      <footer>FIXLOOP <span>•</span> Less duplicate digging. More complete fixes.</footer>
+      <header class="topbar">
+        <a class="brand" href="#top" aria-label="FixLoop home"><span class="brand-mark">↗</span>fixloop</a>
+        <span class="mode-pill ${liveJiraMode ? 'live' : ''}" id="mode-pill">${liveJiraMode ? 'LIVE JIRA' : 'SAMPLE WORKSPACE'}</span>
+        <a class="top-link" href="#how-it-works">How it works <span aria-hidden="true">↓</span></a>
+      </header>
+
+      <section class="hero" id="top">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>SUPPORT → ENGINEERING → CUSTOMER</p>
+          <h1>Close the loop.<br><span>Keep people in it.</span></h1>
+          <p class="lede">Find related customer reports, give engineering the context they need, and help support send a thoughtful update.</p>
+          <div class="hero-proof"><span>✦ Human-reviewed suggestions</span><span>⌁ No auto-created tickets</span></div>
+        </div>
+        <div class="loop-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="loop-center">↗</div><div class="node node-support">SUPPORT</div><div class="node node-eng">ENGINEERING</div><div class="node node-customer">CUSTOMER</div><span class="spark s1">✳</span><span class="spark s2">✦</span></div>
+      </section>
+
+      <section class="workspace" aria-label="FixLoop report triage demo">
+        <div class="main-column">
+          <article class="panel report-panel">
+            <div class="section-heading"><div><p class="eyebrow">01 / CURRENT REPORT</p><h2>Start with the customer signal</h2></div><span class="issue-key">${escapeHtml(issue.key)}</span></div>
+            <div class="issue-meta"><span class="status-pill">${escapeHtml(issue.status)}</span><span>Project ${escapeHtml(issue.project)}</span><span>${escapeHtml(issue.details)}</span></div>
+            <label class="field-label" for="report-summary">Report summary <span>Try changing a few words</span></label>
+            <textarea id="report-summary" maxlength="240" rows="2" aria-describedby="report-help">${escapeHtml(reportDraft)}</textarea>
+            <div class="report-actions"><small id="report-help">Use synthetic text in this public demo. <span id="char-count">${reportDraft.length}</span>/240</small><button id="analyze-button" class="button primary" ${busy ? 'disabled' : ''}>${busy ? 'Working…' : 'Find related work'} <span aria-hidden="true">→</span></button></div>
+          </article>
+
+          <article class="panel matches-panel">
+            <div class="section-heading"><div><p class="eyebrow">02 / EVIDENCE, NOT VERDICTS</p><h2>Related issues & knowledge</h2></div><span class="result-count">${matched} signals</span></div>
+            <p class="section-subtitle">Ranked by shared terms and product synonyms. A score is a review signal, not a probability of duplication.</p>
+            <div class="match-list">${ranked.map((candidate) => {
+              const selected = linkedKeys.has(candidate.key);
+              const signals = candidate.shared.map((token) => ({ checkout: 'checkout', discount: 'discount code', loading: 'loading', complete: 'completion', apply: 'apply' }[token] || token));
+              return `<article class="match-card ${candidate.score >= 55 ? 'match-strong' : ''}">
+                <div class="match-icon ${candidate.kind === 'Knowledge article' ? 'kb' : ''}" aria-hidden="true">${candidate.kind === 'Knowledge article' ? '▤' : '⌁'}</div>
+                <div class="match-copy"><div class="match-title"><strong>${escapeHtml(candidate.key)}</strong><span class="match-status">${escapeHtml(candidate.status)}</span></div><p>${escapeHtml(candidate.summary)}</p><div class="match-reason">${signals.length ? `Shared signals: ${signals.map(escapeHtml).join(' · ')}` : 'No strong shared terms detected'}</div><div class="match-foot"><span>${escapeHtml(candidate.kind)} · ${escapeHtml(candidate.updated)}</span><span class="signal-badge">${matchLabel(candidate.score)}</span></div></div>
+                <div class="match-score" aria-label="${candidate.score} text overlap score"><strong>${candidate.score}</strong><small>signal</small></div>
+                <button class="link-button ${selected ? 'linked' : ''}" data-link="${escapeHtml(candidate.key)}" aria-pressed="${selected}" ${busy || (liveJiraMode && selected) ? 'disabled' : ''}>${selected ? (liveJiraMode ? '✓ Linked' : '✓ Added') : (liveJiraMode ? 'Link in Jira' : '+ Add')}</button>
+              </article>`;
+            }).join('')}</div>
+            <div class="explain-note"><span aria-hidden="true">✦</span><p><strong>Why the human stays in control</strong><br>FixLoop surfaces evidence. You decide what to link and what to tell the customer.</p></div>
+          </article>
+        </div>
+
+        <aside class="side-column">
+          <article class="panel pulse-card"><p class="eyebrow">YOUR DEMO SESSION</p><h2>Keep the work visible</h2><div class="pulse-stats"><div><strong>${matched}</strong><span>candidate signals</span></div><div><strong>${linkedCount}</strong><span>you selected</span></div></div><div class="pulse-track"><span style="width:${Math.min(100, (linkedCount / Math.max(1, matched)) * 100)}%"></span></div><p class="muted">Only the links you choose count as connected work.</p></article>
+
+          <article class="panel handoff-card"><p class="eyebrow">03 / HUMAN-REVIEWED HANDOFF</p><h2>Give engineering a useful next step</h2><p class="muted">Draft a concise summary, evidence list, reproduction checklist, and customer update for a teammate to review.</p><button id="draft-button" class="button dark" ${busy ? 'disabled' : ''}>${busy ? 'Preparing draft…' : 'Prepare handoff draft'} <span aria-hidden="true">→</span></button><div class="ai-caption"><span class="ai-dot"></span><span>Groq AI is optional · key stays server-side</span></div>
+            <div id="notice" class="notice" role="status" aria-live="polite" ${notice ? '' : 'hidden'}>${escapeHtml(notice)}</div>
+            ${handoff ? `<section class="draft-result" aria-live="polite"><div class="draft-top"><span class="draft-tag">${handoff.mode === 'Groq AI' ? 'GROQ-POWERED DRAFT' : 'LOCAL DEMO DRAFT'}</span><span class="review-tag">Needs human review</span></div><h3>Engineering summary</h3><p>${escapeHtml(handoff.summary)}</p>${handoff.evidence?.length ? `<h3>Evidence to verify</h3><ul>${handoff.evidence.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}<h3>Reproduction checklist</h3><ol>${(handoff.checklist || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ol><h3>Customer update draft</h3><p>${escapeHtml(handoff.customerUpdate)}</p><button id="copy-draft" class="button copy-button">Copy handoff</button></section>` : `<div class="draft-placeholder"><span aria-hidden="true">✳</span><p>Your draft will appear here. Select any useful matches first.</p></div>`}
+          </article>
+          <div class="privacy-note"><span aria-hidden="true">◈</span><p><strong>Privacy by design</strong><br>Demo tickets are synthetic. When enabled, AI receives short, redacted text only—never API keys or Jira credentials.</p></div>
+        </aside>
+      </section>
+
+      <section class="how-it-works" id="how-it-works"><div><p class="eyebrow">THE FIXLOOP METHOD</p><h2>One signal. Three teams. A better close.</h2></div><div class="steps"><div><span>01</span><strong>Find patterns</strong><p>Surface related reports and known fixes.</p></div><div><span>02</span><strong>Review together</strong><p>Support chooses which connections are real.</p></div><div><span>03</span><strong>Close the loop</strong><p>Prepare a clear handoff and customer update.</p></div></div></section>
+
+      <footer><a class="brand footer-brand" href="#top"><span class="brand-mark">↗</span>fixloop</a><span>Less duplicate digging. More complete fixes.</span><span class="footer-local">DEMO USES SYNTHETIC DATA</span></footer>
     </main>`;
-  document.querySelector('#find-matches').addEventListener('click', () => { render(); const button = document.querySelector('#find-matches'); button.innerHTML = '✓ &nbsp; Matches refreshed'; setTimeout(() => { if (button.isConnected) button.innerHTML = '✦ &nbsp; Find related work'; }, 1500); });
-  document.querySelector('#ai-toggle').addEventListener('click', async () => {
-    aiEnabled = !aiEnabled;
-    const button = document.querySelector('#ai-toggle'); button.textContent = aiEnabled ? 'AI assist: checking…' : 'AI assist: off';
-    if (aiEnabled) {
-      try {
-        const response = await fetch('/api/triage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ issue, candidates: related }) });
-        const data = await response.json();
-        if (data.summary) document.querySelector('.note p').innerHTML = `<strong>AI summary:</strong> ${escapeHtml(data.summary)} <span class="demo-label">${escapeHtml(data.mode || 'demo')}</span>`;
-      } catch { /* Local matching remains available when the API is not deployed. */ }
-      button.textContent = 'AI assist: on';
-    }
+
+  document.querySelector('#report-summary').addEventListener('input', (event) => {
+    reportDraft = event.currentTarget.value;
+    document.querySelector('#char-count').textContent = reportDraft.length;
   });
-  document.querySelectorAll('[data-link]').forEach((button) => button.addEventListener('click', async () => {
-    const key = button.dataset.link;
-    if (saved.has(key)) saved.delete(key);
-    else {
-      saved.add(key);
-      try {
-        await fetch('/api/triage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'link', issue, relatedKey: key }) });
-      } catch { /* The link remains in the local demo session. */ }
+  document.querySelector('#analyze-button').addEventListener('click', () => {
+    if (!reportDraft.trim()) {
+      notice = 'Add a short report summary before finding related work.';
+      render();
+      return;
     }
+    issue = { ...issue, summary: reportDraft.trim() };
+    reportDraft = issue.summary;
+    handoff = null;
+    notice = 'Matches refreshed from the report text. Review the shared signals before linking.';
     render();
-  }));
-  document.querySelector('#draft-button').addEventListener('click', () => {
-    const box = document.querySelector('#draft-result');
-    box.hidden = false;
-    box.innerHTML = `<strong>Engineering handoff draft</strong><p><b>Summary:</b> ${escapeHtml(issue.summary)}</p><p><b>Related:</b> ${[...saved].map(escapeHtml).join(', ') || 'Select one or more related reports above.'}</p><p><b>Repro checklist:</b> Confirm steps, expected result, actual result, and affected version.</p><small>Review and create this issue in Jira when ready.</small>`;
   });
+  document.querySelectorAll('[data-link]').forEach((button) => button.addEventListener('click', () => toggleLink(button.dataset.link)));
+  document.querySelector('#draft-button').addEventListener('click', generateHandoff);
+  document.querySelector('#copy-draft')?.addEventListener('click', copyHandoff);
+}
+
+function fallbackHandoff() {
+  const selected = rankedCandidates().filter((candidate) => linkedKeys.has(candidate.key));
+  const signals = [...new Set(selected.flatMap((candidate) => candidate.shared))].map((token) => ({ checkout: 'checkout', discount: 'discount code', loading: 'loading', complete: 'completion', apply: 'apply' }[token] || token));
+  return {
+    mode: 'local demo',
+    summary: `${issue.summary}. Review the selected related work before assigning an owner or proposing a fix.`,
+    evidence: selected.length ? selected.map((candidate) => `${candidate.key}: ${candidate.summary}`) : ['No related report has been selected yet. Review the suggested matches above.'],
+    checklist: ['Reproduce the report with the same checkout and discount-code steps.', 'Record the expected result and the observed result.', 'Confirm the affected browser, device, and app version with the reporter.'],
+    customerUpdate: 'Thanks for reporting this. Our team is reviewing the details and checking for related reports. We will share a verified update when we know more.',
+    signals
+  };
+}
+
+async function toggleLink(key) {
+  if (linkedKeys.has(key)) {
+    linkedKeys.delete(key);
+    notice = `${key} removed from your selected links.`;
+    render();
+    return;
+  }
+  linkedKeys.add(key);
+  notice = `${key} added for review. Saving the link…`;
+  busy = true;
+  render();
+  try {
+    const result = await requestTriage({ action: 'link', issue: { key: issue.key }, relatedKey: key });
+    notice = result.jiraLinked
+      ? (result.saved ? `Jira link created and logged to Supabase: ${issue.key} ↔ ${key}.` : `Jira link created: ${issue.key} ↔ ${key}. Supabase link logging is not configured.`)
+      : (result.saved ? `Approved link ${issue.key} ↔ ${key} saved to Supabase.` : `Link selected in this demo session. Add Supabase keys to persist it across sessions.`);
+  } catch (error) {
+    if (liveJiraMode) linkedKeys.delete(key);
+    notice = `${error.message || 'The link could not be saved.'}${liveJiraMode ? '' : ' The selection stays in this demo session.'}`;
+  } finally {
+    busy = false;
+  }
+  render();
+}
+
+async function generateHandoff() {
+  if (!reportDraft.trim()) {
+    notice = 'Add a short report summary before preparing a handoff.';
+    render();
+    return;
+  }
+  issue = { ...issue, summary: reportDraft.trim() };
+  reportDraft = issue.summary;
+  busy = true;
+  notice = 'Preparing a human-reviewed draft…';
+  render();
+  const baseline = fallbackHandoff();
+  try {
+    const result = await requestTriage({ action: 'triage', issue: { key: issue.key, summary: issue.summary }, candidates: rankedCandidates().filter((candidate) => candidate.score > 0).slice(0, 4).map((candidate) => ({ key: candidate.key, summary: candidate.summary, score: candidate.score, selected: linkedKeys.has(candidate.key) })) });
+    handoff = { ...baseline, ...result, mode: result.mode || 'local demo' };
+    notice = result.notice || (handoff.mode === 'Groq AI' ? 'Groq created a draft. Review every detail before sharing.' : 'AI is not connected yet; this draft was created locally from the demo data.');
+  } catch (error) {
+    handoff = baseline;
+    notice = `${error.message || 'AI service unavailable.'} Showing the local demo draft instead.`;
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+async function requestTriage(payload) {
+  if (liveJiraMode) {
+    const { invoke } = await import('@forge/bridge');
+    const resolverName = payload.action === 'link' ? 'saveApprovedLink' : 'generateHandoff';
+    return invoke(resolverName, payload);
+  }
+  if (import.meta.env.DEV) {
+    if (payload.action === 'link') return { saved: false, mode: 'local demo' };
+    return { ...fallbackHandoff(), notice: 'Local preview draft. Add Groq and Supabase keys to the Vercel project to enable cloud services.' };
+  }
+  const response = await fetch('/api/triage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'The draft service did not respond.');
+  return result;
+}
+
+async function copyHandoff() {
+  if (!handoff) return;
+  const text = [
+    'FIXLOOP — HUMAN-REVIEWED HANDOFF',
+    `Report: ${issue.key} — ${issue.summary}`,
+    '', 'ENGINEERING SUMMARY', handoff.summary,
+    '', 'EVIDENCE TO VERIFY', ...(handoff.evidence || []).map((item) => `- ${item}`),
+    '', 'REPRODUCTION CHECKLIST', ...(handoff.checklist || []).map((item, index) => `${index + 1}. ${item}`),
+    '', 'CUSTOMER UPDATE DRAFT', handoff.customerUpdate,
+    '', 'Review before sharing. This draft may contain AI-generated suggestions.'
+  ].join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    notice = 'Handoff copied. Review it before sharing with anyone.';
+  } catch {
+    notice = 'Clipboard access was blocked. Select and copy the draft manually.';
+  }
+  render();
 }
 
 render();
 loadIssue();
+
+async function loadIssue() {
+  try {
+    const { invoke } = await import('@forge/bridge');
+    const context = await invoke('getIssueContext');
+    if (context?.issue) {
+      issue = { ...issue, ...context.issue, details: 'Live Jira issue · Review suggestions before linking.' };
+      candidates = context.related || [];
+      linkedKeys = new Set(candidates.filter((candidate) => candidate.linked).map((candidate) => candidate.key));
+      reportDraft = issue.summary;
+      liveJiraMode = true;
+      render();
+    }
+  } catch { /* The standalone demo remains available outside an Atlassian host. */ }
+}

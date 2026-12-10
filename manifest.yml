@@ -19,3 +19,8 @@ app:
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work
+  external:
+    fetch:
+      backend:
+        - https://fixloop-nine.vercel.app

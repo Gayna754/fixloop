@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="77" y1="22" x2="1101" y2="613" gradientUnits="userSpaceOnUse"><stop stop-color="#101B2B"/><stop offset="1" stop-color="#16443E"/></linearGradient>
+    <linearGradient id="mint" x1="806" y1="157" x2="1070" y2="445" gradientUnits="userSpaceOnUse"><stop stop-color="#A9F2CB"/><stop offset="1" stop-color="#69C994"/></linearGradient>
+  </defs>
+  <rect width="1200" height="630" rx="32" fill="url(#bg)"/>
+  <circle cx="1023" cy="169" r="190" fill="#55BA8C" fill-opacity=".08"/>
+  <circle cx="1103" cy="514" r="250" fill="#79DCAB" fill-opacity=".05"/>
+  <rect x="74" y="64" width="52" height="52" rx="15" fill="#D8F3E4"/>
+  <path d="M89 99 111 77M92 77h19v19" stroke="#178757" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="140" y="102" fill="#F4F8F6" font-family="Arial,sans-serif" font-size="31" font-weight="700" letter-spacing="-1.6">fixloop</text>
+  <rect x="75" y="169" width="303" height="33" rx="16.5" fill="#24423D"/>
+  <circle cx="94" cy="185.5" r="5" fill="#8FE1B7"/>
+  <text x="109" y="190" fill="#B5EBD0" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">SUPPORT → ENGINEERING → CUSTOMER</text>
+  <text x="74" y="289" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="69" font-weight="700" letter-spacing="-3">Close the loop.</text>
+  <text x="74" y="369" fill="#9AE8BE" font-family="Arial,sans-serif" font-size="69" font-weight="700" letter-spacing="-3">Keep people in it.</text>
+  <text x="77" y="425" fill="#C1CDD4" font-family="Arial,sans-serif" font-size="21">Related customer reports become a clear, human-reviewed</text>
+  <text x="77" y="457" fill="#C1CDD4" font-family="Arial,sans-serif" font-size="21">engineering handoff—with the customer kept in the loop.</text>
+  <rect x="77" y="504" width="234" height="47" rx="10" fill="#94E6BD"/>
+  <text x="97" y="533" fill="#123025" font-family="Arial,sans-serif" font-size="14" font-weight="700">Human-approved links</text>
+  <g transform="translate(700 157)">
+    <rect x="31" y="0" width="340" height="98" rx="17" fill="#FFFFFF" fill-opacity=".08" stroke="#B7D4C6" stroke-opacity=".22"/>
+    <circle cx="64" cy="49" r="16" fill="#285D4A"/><text x="58" y="55" fill="#A5EAC4" font-family="Arial,sans-serif" font-size="17">↗</text>
+    <text x="94" y="40" fill="#98DAB4" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">CUSTOMER REPORT</text>
+    <text x="94" y="65" fill="#F3F7F5" font-family="Arial,sans-serif" font-size="16" font-weight="600">Checkout spins after a discount code</text>
+    <path d="M201 106v57" stroke="#83D6A9" stroke-width="2" stroke-dasharray="5 7"/>
+    <circle cx="201" cy="137" r="14" fill="#285D4A" stroke="#83D6A9" stroke-opacity=".7"/><path d="m195 137 4 4 8-9" stroke="#B6F0CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="31" y="170" width="340" height="129" rx="17" fill="#F8FBFA"/>
+    <text x="55" y="203" fill="#678274" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="1.2">RELATED WORK · HUMAN REVIEW</text>
+    <rect x="55" y="219" width="292" height="56" rx="10" fill="#EFF8F2"/>
+    <circle cx="77" cy="247" r="10" fill="#DAF1E3"/><path d="m73 247 3 3 5-6" stroke="#39855E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="97" y="242" fill="#355D9A" font-family="Arial,sans-serif" font-size="12" font-weight="700">BUG-391</text>
+    <text x="97" y="260" fill="#415568" font-family="Arial,sans-serif" font-size="12">Similar checkout loading report</text>
+    <rect x="286" y="235" width="46" height="24" rx="12" fill="#DDF3E5"/>
+    <text x="292" y="251" fill="#2C7750" font-family="Arial,sans-serif" font-size="9" font-weight="700">Strong</text>
+    <path d="M201 301v51" stroke="#83D6A9" stroke-width="2" stroke-dasharray="5 7"/>
+    <rect x="31" y="362" width="340" height="105" rx="17" fill="url(#mint)"/>
+    <text x="56" y="397" fill="#1B5038" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="1.2">DRAFT FOR ENGINEERING</text>
+    <text x="56" y="424" fill="#18372A" font-family="Arial,sans-serif" font-size="16" font-weight="700">Evidence · reproduction · update</text>
+    <text x="56" y="447" fill="#315D48" font-family="Arial,sans-serif" font-size="12">Review every suggestion before sharing.</text>
+  </g>
+</svg>

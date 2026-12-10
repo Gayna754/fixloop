@@ -1,67 +1,91 @@
 # FixLoop
 
-**FixLoop helps support teams connect repeated customer reports to existing engineering work, prepare a useful handoff, and keep a human in control of every link and response.**
+**Turn repeated customer reports into one clear, human-reviewed engineering handoff.**
 
-## What works in this starter
+FixLoop is a hackathon MVP for the gap between customer support and engineering. It ranks related reports, explains the shared words or product concepts, lets a support agent select the links, and prepares a handoff plus a customer update for a human to review.
 
-- A polished sample-mode demo with realistic sample tickets and deterministic text-similarity matching.
-- A Jira/ Jira Service Management issue panel scaffold using Atlassian Forge. In Jira, it reads the current issue and surfaces other recent bugs from the same project.
-- Vercel serverless endpoints for an optional Groq summary and Supabase storage of links an agent explicitly approves, plus aggregate event counts.
-- Prompt-design notes for FirstPrompt and a pitch deck brief ready to copy into Canva.
-- The demo can be explored without API keys. The deployable Forge app requires an Atlassian developer site and Forge CLI.
+**Live demo:** [fixloop-nine.vercel.app](https://fixloop-nine.vercel.app)
+**Source:** [github.com/Gayna754/fixloop](https://github.com/Gayna754/fixloop)
 
-## The five requested tools
+## Try the demo
 
-| Tool | Role |
+1. Open the live demo. It starts with synthetic checkout reports; no account or API key is needed.
+2. Change the report summary and choose **Find related work**.
+3. Inspect each shared signal and score. The score ranks text overlap; it is not a duplicate probability.
+4. Add a candidate to the review set.
+5. Choose **Prepare handoff draft**, then copy the result. Every link and message stays under human control.
+
+The sample experience works without AI or database credentials. When those credentials are configured, the same controls call Groq and Supabase through the Vercel server function.
+
+## The five-tool stack
+
+| Tool | How FixLoop uses it |
 | --- | --- |
-| FirstPrompt.build | Learn/refine the safety-focused prompt in `FIRSTPROMPT_WORKFLOW.md`; no runtime integration is available. |
-| Groq | Optional server-side summaries from redacted ticket text. |
-| Supabase | Optional storage for agent-approved issue links and aggregate triage event counts; ticket bodies are not stored. |
-| Vercel | Host the demo and `/api/triage` endpoint. |
-| Canva | Build the pitch deck using `CANVA_PITCH_BRIEF.md`. |
+| **FirstPrompt.build** | Its free [Anatomy of a prompt lesson](https://www.firstprompt.build/lesson/m2-first-prompt/anatomy) informed the handoff brief's location, output, and purpose. The prompt and safety checklist are in [`FIRSTPROMPT_WORKFLOW.md`](FIRSTPROMPT_WORKFLOW.md); FirstPrompt is not a runtime API. |
+| **Groq** | Optionally drafts a structured, human-reviewed handoff using a server-side API key. The AI receives short, redacted summaries, not Jira issue keys or credentials. |
+| **Supabase** | Optionally persists only agent-approved issue-key links and aggregate triage counts. Ticket descriptions are not stored. |
+| **Vercel** | Hosts the live Vite demo and the `/api/triage` server function. |
+| **Canva** | Use [`CANVA_PITCH_BRIEF.md`](CANVA_PITCH_BRIEF.md) as the source for a short judge deck and demo narrative. |
 
-Atlassian Forge is the contest-required app platform. FixLoop keeps its Jira app path separate from the public demo hosting.
+Atlassian Forge is the intended Jira app platform. It is a separate integration scaffold; the public Vercel demo does not need a Jira account.
 
-## Run the demo locally
+## Run locally
 
-Requires Node.js 20 or newer and npm.
+Requires Node.js 20+ and npm.
 
 ```powershell
-cd path\to\fixloop
+git clone https://github.com/Gayna754/fixloop.git
+cd fixloop
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. The sample UI and matching need no keys. The optional AI button returns a local demo summary unless the Vercel API has been deployed with a Groq key.
+Open the Vite URL shown in the terminal. The sample matching and local draft work without keys.
 
-## Deploy the demo to Vercel
+## Enable Groq and Supabase
 
-1. Push the `fixloop` directory as its own GitHub repository, or import the directory as the Vercel project root.
-2. Set the project root to `fixloop`, framework preset to Vite, build command to `npm run vercel-build`, and output directory to `static/fixloop`.
-3. Deploy. The project includes `api/triage.js` as the optional Vercel function.
-4. To enable AI, add `GROQ_API_KEY` in Vercel Project Settings → Environment Variables. Keep it server-side.
-5. To enable approved-link and aggregate event storage, create a Supabase project, run `supabase/schema.sql`, and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in Vercel. Never put the service role key in client code.
+Copy `.env.example` to `.env.local` for local serverless development, or add the values in Vercel **Project → Settings → Environment Variables**. Keep these keys server-side; never add a `VITE_` prefix or commit real keys.
 
-Without the optional keys, matching and summaries remain local/demo behavior.
+```text
+GROQ_API_KEY=your_server_side_key
+GROQ_MODEL=openai/gpt-oss-20b
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your_server_side_service_role_key
+```
 
-## Set up the Jira Forge app
+For Supabase, run [`supabase/schema.sql`](supabase/schema.sql) in the project SQL editor, then redeploy Vercel after setting the environment variables. The public browser never receives the service-role key. Review the provider's current plan and rate limits before using an API key; the local demo itself needs no paid service.
 
-1. Install the current Forge CLI using Atlassian's official setup instructions and authenticate with an Atlassian developer account.
-2. Run `forge register` from this folder; the CLI registers the app and writes its ID into the manifest.
-3. Run `npm install`, then `npm run build` to create `static/fixloop`.
-4. Run `forge deploy`, then `forge install` and choose your Jira site.
-5. Open a Jira issue in the installed site and select the FixLoop issue panel.
+When configured:
 
-Forge CLI and Atlassian account access are required for the live Jira installation; they are not bundled in this starter. Check the current Forge docs for any CLI/manifest changes before deployment.
+- Groq runs only after the agent asks for a draft. The app redacts basic email, phone, and long-number patterns and sends summaries only. The AI output is structured, bounded, and marked for human review.
+- Supabase receives a ticket-key pair only after the agent clicks **Add**. Triage telemetry stores an issue key, candidate count, and timestamp, not report text.
+- If Groq or Supabase is missing or unavailable, FixLoop explains the fallback and keeps the local demo usable.
 
-## Privacy and responsible use
+In the Jira panel, the agent's explicit **Link in Jira** click creates a real Jira **Relates** issue link. The panel verifies both issues belong to the same project first. The `write:jira-work` Forge scope is required for this action. The public Vercel sample stays in session-only mode unless Supabase is configured.
 
-- Suggestions are candidates, not confirmed duplicates.
-- Agents choose what to link; the app does not send messages or create Jira issues automatically.
-- The optional AI route redacts simple email addresses and phone numbers before sending summaries to Groq. Review any AI output before use.
-- Supabase records an issue key, related issue key, match count, and timestamp in this prototype; configure access and retention before a real deployment.
-- Use synthetic data for a public demo.
+## Vercel deployment
 
-## Hackathon story
+The project includes `vercel.json` and a Vite build configuration. Import the `Gayna754/fixloop` repository in Vercel and leave the project root at the repository root. The configured build command is `npm run vercel-build`; the output is `static/fixloop`. After setting secrets, redeploy so the production function can read them.
 
-See `CANVA_PITCH_BRIEF.md` and `FIRSTPROMPT_WORKFLOW.md` for presentation and prompt-planning material. Replace the demo screenshots and claims with your own verified result after testing in a Jira site.
+The current live demo was created from the FixLoop folder. Link the Vercel project to this repository if you want each future GitHub push to deploy automatically.
+
+## Jira / Forge scaffold
+
+The `manifest.yml` and `src/resolver.js` define an issue panel that reads the current Jira issue, searches recent open bugs in the same project, creates a user-approved **Relates** link, and calls the Vercel server function for a draft. To install it, create an Atlassian developer site, install the Forge CLI, replace the placeholder app ID using `forge register`, build the app, then run `forge deploy` and `forge install`. Installation requests `read:jira-work` and `write:jira-work`; approve only on a Jira test site you control.
+
+The Forge panel has not been registered or installed on a live Jira site yet. Use synthetic data in the public demo until you have permission to connect a real workspace. Check Atlassian's current Forge requirements before deploying the scaffold.
+
+## Responsible use and current limits
+
+- Matching is a deterministic lexical and synonym-based ranking. A score is an explainable review signal, not an AI confidence or verified duplicate.
+- Groq helps draft language; it does not classify a report as a confirmed duplicate or determine a root cause.
+- People choose links and review messages. FixLoop does not auto-create Jira issues or contact customers.
+- The public demo uses synthetic reports. Do not paste personal or confidential customer details into it.
+- Email, phone, and long-number patterns are masked before Groq. Redaction is a safety aid, not a guarantee; use synthetic text in the public demo.
+- This MVP has not been tested with a live support team, and it makes no measured time-saved or customer-satisfaction claims.
+
+## Pitch materials
+
+- [`HACKATHON_SUBMISSION.md`](HACKATHON_SUBMISSION.md) — submission title, story, stack, and demo notes.
+- [`FIRSTPROMPT_WORKFLOW.md`](FIRSTPROMPT_WORKFLOW.md) — prompt design and review checklist.
+- [`CANVA_PITCH_BRIEF.md`](CANVA_PITCH_BRIEF.md) — slide copy, visual direction, and a short demo script.
