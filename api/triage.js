@@ -1,9 +1,27 @@
 const MAX_TEXT = 240;
 const MAX_KEY = 80;
 const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+const requestBuckets = new Map();
 
 const cleanText = (value, limit = MAX_TEXT) => String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit);
 const validKey = (value) => typeof value === 'string' && /^[A-Z][A-Z0-9_]{0,19}-[0-9]{1,12}$/.test(value);
+
+function isRateLimited(request) {
+  const forwarded = request.headers['x-forwarded-for'];
+  const ip = (Array.isArray(forwarded) ? forwarded[0] : String(forwarded || '').split(',')[0]).trim() || 'unknown';
+  const now = Date.now();
+  if (requestBuckets.size > 1000) {
+    for (const [key, entry] of requestBuckets) if (now - entry.start >= 60_000) requestBuckets.delete(key);
+  }
+  const bucket = requestBuckets.get(ip);
+  if (!bucket || now - bucket.start >= 60_000) {
+    requestBuckets.set(ip, { start: now, count: 1 });
+    return false;
+  }
+  if (bucket.count >= 20) return true;
+  bucket.count += 1;
+  return false;
+}
 
 function redact(value = '') {
   return cleanText(value)
@@ -143,6 +161,7 @@ export default async function handler(request, response) {
       return response.status(403).json({ error: 'Invalid request origin.' });
     }
   }
+  if (isRateLimited(request)) return response.status(429).json({ error: 'Too many requests. Please wait a minute and try again.' });
 
   const body = request.body && typeof request.body === 'object' ? request.body : {};
   const issueKey = validKey(body.issue?.key) ? body.issue.key : '';
