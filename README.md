@@ -25,7 +25,7 @@ The sample experience works without AI or database credentials. When those crede
 | **Groq** | Optionally drafts a structured, human-reviewed handoff using a server-side API key. The AI receives short, redacted summaries, not Jira issue keys or credentials. |
 | **Supabase** | Optionally persists only agent-approved issue-key links and aggregate triage counts. Ticket descriptions are not stored. |
 | **Vercel** | Hosts the live Vite demo and the `/api/triage` server function. |
-| **Canva** | Use [`CANVA_PITCH_BRIEF.md`](CANVA_PITCH_BRIEF.md) as the source for a short judge deck and demo narrative. |
+| **Canva** | The [FixLoop judge deck](https://www.canva.com/design/DAHdXASJeps/dxZCqS8IZWprTBXSi_y4-Q/edit) is a 10-slide pitch. See [`CANVA_PITCH_BRIEF.md`](CANVA_PITCH_BRIEF.md) for the demo script. |
 
 Atlassian Forge is the intended Jira app platform. It is a separate integration scaffold; the public Vercel demo does not need a Jira account.
 

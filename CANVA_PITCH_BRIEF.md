@@ -1,53 +1,28 @@
-# FixLoop — Canva pitch deck brief
+# FixLoop — pitch deck and demo notes
 
-Create a 5-slide, 16:9 deck in a clear product-demo style. Use deep navy, mint green, warm white, high-contrast text, and simple ticket-link diagrams. Avoid stock photos and invented impact statistics.
+The [10-slide FixLoop deck](https://www.canva.com/design/DAHdXASJeps/dxZCqS8IZWprTBXSi_y4-Q/edit) covers the project from problem through pilot ask.
 
-## Slide 1 — FixLoop
+## Slide outline
 
-**Headline:** Close the loop. Keep people in it.
-**Subhead:** Turn related customer reports into a human-reviewed engineering handoff.
-**Visual:** Three small support-report cards converge into one engineering issue, then flow back as a customer update. Mark the review step with a person icon.
-
-## Slide 2 — The gap
-
-**Headline:** Customer context gets scattered between teams.
-**Copy:** Similar reports can be investigated separately. Support may not know what engineering already sees, and customers may have to repeat details.
-**Visual:** Two duplicate-looking report cards in separate lanes, with a broken handoff between support and engineering.
-**Presenter note:** This is the problem we designed for; we have not yet measured its frequency or cost.
-
-## Slide 3 — How FixLoop helps
-
-**Headline:** Find the signal. Let a human make the call.
-**Copy:** FixLoop ranks similar reports, shows shared terms, lets support select real connections, and prepares a reviewable engineering handoff.
-**Visual:** Report → evidence cards → agent review → handoff draft.
-**Callout:** The match score is a text-overlap signal, not a duplicate probability.
-
-## Slide 4 — Live demo
-
-**Headline:** From one report to a clearer next step.
-**Three beats:**
-
-1. Edit the sample report and refresh candidate matches.
-2. Inspect the shared signals; add one related item for review.
-3. Draft and copy the engineering handoff and customer update.
-
-**Demo link:** [fixloop-nine.vercel.app](https://fixloop-nine.vercel.app)
-**Visual:** Use screenshots from the running app after opening the live demo. Keep all ticket data synthetic.
-
-## Slide 5 — Trust, tools, next step
-
-**Headline:** Useful AI, with a human still in control.
-**Copy:** Groq can draft structured language; Supabase can store approved links; Vercel hosts the demo. FirstPrompt helped shape the safety prompt, and Canva presents the story. The sample mode works without API keys.
-**Guardrails:** No automatic issue creation. No automatic customer messages. Review every AI suggestion.
-**Next:** Connect a sandbox Jira site, ask support agents to try the workflow, and measure triage time before making impact claims.
+1. **FixLoop:** Close the loop. Keep people in it.
+2. **The problem:** Customer context gets scattered between support and engineering.
+3. **The solution:** Find related reports, show the evidence, and let a person decide.
+4. **Live demo:** Edit a synthetic report, refresh matches, review signals, select a candidate, and prepare a handoff.
+5. **Matching:** Explainable word and synonym matching; optional Groq draft.
+6. **Architecture:** Vite and JavaScript UI, Vercel demo, Forge/Jira scaffold, optional Groq and Supabase.
+7. **Privacy and control:** AI is optional; people review matches and drafts.
+8. **What works today:** The sample demo works; live Jira and optional cloud services still need setup.
+9. **Learning and next steps:** Keep evidence visible; validate with a sandbox Jira project and support team.
+10. **The ask:** Pilot FixLoop with one support team.
 
 ## 60-second presenter script
 
-“A customer reports that checkout keeps loading after a discount code. Support often has to search old tickets and ask engineering whether this is already known. FixLoop ranks related reports and shows the shared terms behind each suggestion. I can edit the report, review the signals, and choose which ticket is actually related. Then FixLoop prepares an engineering checklist and a customer update for a person to review. Groq is optional for the draft; Supabase can persist approved links. The demo uses synthetic tickets, and the score is a ranking signal—not proof. The next step is to test the workflow with a sandbox Jira site and real support feedback.”
+“I’m building FixLoop to help support teams connect new customer feedback with Jira issues that may already exist. In this demo, I can edit a synthetic checkout report, refresh the candidate matches, and see the shared words behind each suggestion. I choose which connection is worth reviewing, then prepare an engineering handoff and a customer-update draft. The score is only a text-overlap signal, not proof of a duplicate. The demo works without API keys; Groq, Supabase, and the Jira integration need setup before those features are active. My next step is to test the workflow with one support team on a sandbox Jira project.”
 
-## Canva design notes
+## Demo checklist
 
-- Use one strong headline per slide, at least 28 pt for body copy, and ample whitespace.
-- Use mint only for actions, matches, and the human-review checkpoint.
-- Add a small footer on the demo slide: “Synthetic sample data · AI suggestions require review.”
-- Do not add fabricated time savings, accuracy percentages, users, or customer logos.
+- Open the live demo and keep the sample data synthetic.
+- Edit the report and select **Find related work**.
+- Point out the shared signals and clarify that scores are ranking signals.
+- Add one candidate and prepare/copy the handoff.
+- Explain honestly that Jira, Groq, and Supabase need setup.
