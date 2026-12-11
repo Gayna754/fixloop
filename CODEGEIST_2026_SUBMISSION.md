@@ -2,67 +2,75 @@
 
 ## Category
 
-**Apps for Software Teams** — Jira issue triage for support and engineering teams.
+**Apps for Software Teams** — Jira issue triage and support-to-engineering handoffs.
 
 ## Short description
 
-FixLoop uses Jira issue context to surface related bugs, explain the shared signals, and let an agent decide whether to link the work. It prepares an engineering handoff for review.
+FixLoop finds related Jira bugs across projects, explains the matching signals, and helps support teams create human-approved links and handoffs.
 
 ## About the project
 
 ### Inspiration
 
-Support teams can spend time searching for a bug that engineering may already be investigating. I wanted to make useful Jira context easier to find while keeping the support agent in control.
+Support teams often have to search manually for an engineering issue that already explains a customer report. I built FixLoop to make relevant Jira context easier to find while keeping people in charge of decisions.
 
 ### What it does
 
-Inside a Jira issue, FixLoop searches recent open bugs from the same project and ranks them against the current issue summary using visible word and synonym matches. The agent can inspect the evidence, choose a related issue, and create a Jira **Relates** link. FixLoop can also prepare a human-reviewed engineering handoff and customer update.
+FixLoop adds a panel to Jira issues. It searches open Bugs the signed-in user can access across projects, ranks candidates using visible word and synonym matches, and shows why each candidate matched. A person chooses whether to create a Jira **Relates** link. The app can also prepare a concise engineering handoff and customer update for review.
 
 ### How I built it
 
-The app uses Atlassian Forge: a Jira issue panel calls a Forge resolver, which reads and searches Jira issues with the signed-in user’s permissions. A Vite and JavaScript interface explains matches. The sample web demo is hosted on Vercel; optional Groq and Supabase services are separate and need credentials. Forge is the Atlassian integration and is required for the judge-installable version.
+The Jira app is built on Atlassian Forge. A Forge resolver reads the current issue, searches Jira with the user's permissions, and creates a link only after the user selects **Link in Jira**. The interface is JavaScript and Vite. The Vercel demo uses synthetic sample reports; Groq and Supabase are optional services and are not required for the basic demo.
 
 ### Challenges we ran into
 
-The main challenge was making text similarity useful without presenting it as proof that two issues share a root cause. FixLoop shows shared terms, describes scores as ranking signals, and requires the agent to choose before creating a Jira link.
+Similarity is useful for finding candidates, but it cannot prove two reports share a cause. FixLoop therefore shows its matching signals, labels the score as a ranking aid, and leaves link creation and message review to a person. Another challenge was integrating the panel with real Jira permissions and keeping the public web demo useful without API keys.
 
 ### Accomplishments that we're proud of
 
-The project has a Forge Jira issue-panel module, a resolver that searches Jira issues, same-project link checks, duplicate-link checks, and a working public sample demo. The Forge app still needs registration, deployment, test-site installation, and a public installation link before it is ready for Codegeist judging.
+FixLoop is registered as a Forge app, deployed to Jira, and tested on a Jira issue. It searches across projects and successfully created a user-approved **Relates** link during testing. The public web demo, source repository, privacy notice, and judge installation link are available.
 
 ### What we learned
 
-Jira context is most useful when it appears beside the issue being worked on. Explainable signals and a human approval step make suggestions easier to review.
+Putting recommendations beside the Jira issue reduces context switching. Clear evidence, conservative language, and an explicit approval step make an AI-assisted workflow easier to trust.
 
 ### What's next for FixLoop
 
-Register and deploy the Forge app, test it in a Jira development site, make it installable for judges, then record a short end-to-end demonstration.
+Next, I would test with support and engineering teams, measure whether cross-project suggestions save time, and improve matching with feedback while keeping every suggested action reviewable.
 
 ## Technology requirement
 
-FixLoop is built with Atlassian Forge and integrates with Jira through the `jira:issuePanel` module and Forge resolver. The web demo alone is not the qualifying app; judges must be able to install and test the Forge app.
+FixLoop is an Atlassian Forge app integrated with Jira through a `jira:issuePanel` module and Forge resolver. The Jira panel is the judge-installable product; the Vercel page is a separate public sample demo.
 
 ## Built with
 
-Atlassian Forge, Jira, JavaScript, Vite, Vercel, Groq (optional), Supabase (optional)
+Atlassian Forge, Jira, JavaScript, Vite, Vercel, Groq (optional), Supabase (optional), Canva
 
 ## Try it out
 
-- **Sample web demo:** https://fixloop-nine.vercel.app
+- **Jira installation link (Jira site admin):** use the generated installation link from the [Atlassian distribution page](https://developer.atlassian.com/console/myapps/8bfec36f-5d53-464f-89d9-305c600018cf/manage/distribution). The link is signed and may need to be regenerated if it expires.
+- **Public sample demo:** https://fixloop-nine.vercel.app/
 - **Source code:** https://github.com/Gayna754/fixloop
 - **Pitch deck:** https://www.canva.com/design/DAHdXASJeps/dxZCqS8IZWprTBXSi_y4-Q/edit
-- **Forge installation link:** Pending registration, production deployment, and sharing setup.
-- **Required public demo video:** Pending; Codegeist rules require a public YouTube video under five minutes.
+- **Privacy notice:** https://raw.githubusercontent.com/Gayna754/fixloop/main/PRIVACY.md
+- **Demo video:** Not yet publicly hosted. Codegeist requires a public YouTube video under five minutes; the video still needs to be recorded and published.
 
 ## Judge test instructions
 
-After Forge sharing is enabled, install FixLoop from the installation link onto a Jira development site. Open a Jira issue in the new issue view and select the FixLoop panel. Review the candidate bugs and shared signals, choose one related issue, and approve the Jira link. Use synthetic test issues and a site where the installer has permission to edit issue links.
+1. A Jira site admin opens the Forge installation link and installs FixLoop on a Jira site.
+2. Open a Jira issue with a few sentences of synthetic report text, then open the **FixLoop** issue panel.
+3. Review the cross-project Bug suggestions and the visible shared signals. Scores rank text similarity; they are not duplicate probabilities.
+4. Select an appropriate candidate and click **Link in Jira** to create a Jira **Relates** link. The app uses the installing user's Jira permissions.
+5. Choose the handoff action to prepare a draft, then review it before sharing.
 
-## Submission checklist
+The Forge app needs Jira permissions `read:jira-work` and `write:jira-work`. The optional handoff service sends the issue key, a short summary, and selected candidate summaries to the FixLoop Vercel endpoint. Use synthetic information when demonstrating the app.
 
-- [ ] Register the app in Forge and replace the placeholder app ID in `manifest.yml`.
-- [ ] Run Forge lint and deploy to the production environment.
-- [ ] Install and verify the app in a Jira development site.
-- [ ] Enable Forge sharing and create an installation link for judges.
-- [ ] Record an end-to-end video under five minutes and make it public on YouTube.
-- [ ] Provide the category, technology explanation, install link, and judge instructions in Devpost.
+## Submission readiness
+
+- [x] Forge app registered and Jira issue panel deployed.
+- [x] Installed and tested on a Jira site; verified a real user-approved issue link.
+- [x] Sharing with anyone enabled and Jira installation link generated.
+- [x] Public demo, source repository, pitch deck, and privacy notice linked.
+- [ ] Verify production environment is on the latest tested version and reinstall/upgrade the judge site if required.
+- [ ] Record and publish the required public YouTube demo under five minutes.
+- [ ] Enter these details and links in the Codegeist Devpost form and submit before the deadline.
