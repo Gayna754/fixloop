@@ -75,7 +75,7 @@ The Vercel project is connected to `Gayna754/fixloop`. Pushes to the connected p
 
 ## Jira / Forge setup
 
-The `manifest.yml` and `src/index.cjs` define a Jira issue panel that reads the current issue, searches recent open Bugs across projects, creates a user-approved **Relates** link, and calls the Vercel server function to prepare a draft. The app is registered with Forge and has been deployed and installed on a Jira test site. To install it elsewhere, a Jira site admin uses the generated Forge installation link. Installation requests `read:jira-work` and `write:jira-work` so the app can search issues and create links after user approval.
+The `manifest.yml` and `src/index.cjs` define a Jira issue panel that reads the current issue, extracts keywords from its summary and description, and searches open Bugs across projects with Jira's full-text `text ~` query. The panel then ranks matches using both issue summaries and descriptions, shows the supporting terms and a short description excerpt, and creates a **Relates** link only after a user approves it. The app is registered with Forge and has been deployed and installed on a Jira test site. To install it elsewhere, a Jira site admin uses the generated Forge installation link. Installation requests `read:jira-work` and `write:jira-work` so the app can search issues and create links after user approval.
 
 ## Responsible use and current limits
 

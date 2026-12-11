@@ -3,16 +3,17 @@ import './style.css';
 const demoIssue = {
   key: 'SUP-1842',
   summary: 'Checkout spins after applying a discount code',
+  description: 'A customer reports that checkout keeps loading after entering SAVE20. The order is not placed, and refreshing the page clears the cart.',
   status: 'Waiting for engineering',
   project: 'SUPPORT',
   details: 'Synthetic demo report · The checkout page keeps loading after a shopper applies SAVE20. The order is not completed.'
 };
 
 const demoCandidates = [
-  { key: 'BUG-391', summary: 'Checkout never finishes when a promo code is applied', status: 'In progress', kind: 'Engineering bug', updated: 'Updated 2h ago' },
-  { key: 'SUP-1827', summary: 'Spinner remains after entering a coupon on checkout', status: 'Open', kind: 'Support report', updated: 'Updated yesterday' },
-  { key: 'KB-204', summary: 'Troubleshooting failed discount codes', status: 'Published', kind: 'Knowledge article', updated: 'Updated 3d ago' },
-  { key: 'BUG-402', summary: 'Cart does not refresh after an invalid voucher is removed', status: 'In review', kind: 'Engineering bug', updated: 'Updated 4d ago' },
+  { key: 'BUG-391', summary: 'Checkout never finishes when a promo code is applied', description: 'The checkout spinner remains active after a shopper enters any valid discount code. The order is not created until the coupon is removed.', status: 'In progress', kind: 'Engineering bug', updated: 'Updated 2h ago' },
+  { key: 'SUP-1827', summary: 'Spinner remains after entering a coupon on checkout', description: 'A shopper entered a promotion code and saw the checkout continue loading. They could not place the order.', status: 'Open', kind: 'Support report', updated: 'Updated yesterday' },
+  { key: 'KB-204', summary: 'Troubleshooting failed discount codes', description: 'Steps to investigate coupon validation and checkout loading problems.', status: 'Published', kind: 'Knowledge article', updated: 'Updated 3d ago' },
+  { key: 'BUG-402', summary: 'Cart does not refresh after an invalid voucher is removed', description: 'Removing a rejected voucher can leave the order summary stale until the page reloads.', status: 'In review', kind: 'Engineering bug', updated: 'Updated 4d ago' },
   { key: 'SUP-1794', summary: 'Payment is declined on mobile Safari', status: 'Open', kind: 'Support report', updated: 'Updated 5d ago' },
   { key: 'BUG-358', summary: 'Order confirmation page is slow after payment', status: 'Done', kind: 'Engineering bug', updated: 'Updated 1w ago' }
 ];
@@ -41,6 +42,7 @@ function matchReport(report, candidate) {
 let issue = { ...demoIssue };
 let candidates = [...demoCandidates];
 let reportDraft = issue.summary;
+let issueDescription = issue.description || '';
 let linkedKeys = new Set();
 let handoff = null;
 let busy = false;
@@ -48,7 +50,11 @@ let notice = '';
 let liveJiraMode = false;
 
 function rankedCandidates() {
-  return candidates.map((candidate) => ({ ...candidate, ...matchReport(reportDraft, candidate.summary) }))
+  const reportText = `${reportDraft} ${issueDescription}`.trim();
+  return candidates.map((candidate) => ({
+    ...candidate,
+    ...matchReport(reportText, `${candidate.summary} ${candidate.description || ''}`.trim())
+  }))
     .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
 }
 
@@ -94,13 +100,15 @@ function render() {
 
           <article class="panel matches-panel">
             <div class="section-heading"><div><p class="eyebrow">02 / EVIDENCE, NOT VERDICTS</p><h2>Related issues & knowledge</h2></div><span class="result-count">${matched} signals</span></div>
-            <p class="section-subtitle">Ranked by shared terms and product synonyms. A score is a review signal, not a probability of duplication.</p>
+          <p class="section-subtitle">Search and ranking include report and issue descriptions. Shared terms are review signals, not proof of a duplicate.</p>
             <div class="match-list">${ranked.map((candidate) => {
               const selected = linkedKeys.has(candidate.key);
               const signals = candidate.shared.map((token) => ({ checkout: 'checkout', discount: 'discount code', loading: 'loading', complete: 'completion', apply: 'apply' }[token] || token));
+              const description = candidate.description || '';
+              const descriptionPreview = description.length > 190 ? `${description.slice(0, 190).trimEnd()}…` : description;
               return `<article class="match-card ${candidate.score >= 55 ? 'match-strong' : ''}">
                 <div class="match-icon ${candidate.kind === 'Knowledge article' ? 'kb' : ''}" aria-hidden="true">${candidate.kind === 'Knowledge article' ? '▤' : '⌁'}</div>
-                <div class="match-copy"><div class="match-title"><strong>${escapeHtml(candidate.key)}</strong><span class="match-status">${escapeHtml(candidate.status)}</span></div><p>${escapeHtml(candidate.summary)}</p><div class="match-reason">${signals.length ? `Shared signals: ${signals.map(escapeHtml).join(' · ')}` : 'No strong shared terms detected'}</div><div class="match-foot"><span>${escapeHtml(candidate.kind)} · ${escapeHtml(candidate.updated)}</span><span class="signal-badge">${matchLabel(candidate.score)}</span></div></div>
+                <div class="match-copy"><div class="match-title"><strong>${escapeHtml(candidate.key)}</strong><span class="match-status">${escapeHtml(candidate.status)}</span></div><p>${escapeHtml(candidate.summary)}</p>${descriptionPreview ? `<div class="match-description"><strong>Description:</strong> ${escapeHtml(descriptionPreview)}</div>` : ''}<div class="match-reason">${signals.length ? `Shared signals: ${signals.map(escapeHtml).join(' · ')}` : 'No strong shared terms detected'}</div><div class="match-foot"><span>${escapeHtml(candidate.kind)} · ${escapeHtml(candidate.updated)}</span><span class="signal-badge">${matchLabel(candidate.score)}</span></div></div>
                 <div class="match-score" aria-label="${candidate.score} text overlap score"><strong>${candidate.score}</strong><small>signal</small></div>
                 <button class="link-button ${selected ? 'linked' : ''}" data-link="${escapeHtml(candidate.key)}" aria-pressed="${selected}" ${busy || (liveJiraMode && selected) ? 'disabled' : ''}>${selected ? (liveJiraMode ? '✓ Linked' : '✓ Added') : (liveJiraMode ? 'Link in Jira' : '+ Add')}</button>
               </article>`;
@@ -265,6 +273,7 @@ async function loadIssue() {
     const context = await invoke('getIssueContext', { issueKey });
     if (context?.issue) {
       issue = { ...issue, ...context.issue, details: 'Live Jira issue · Review suggestions before linking.' };
+      issueDescription = context.issue.description || '';
       candidates = context.related || [];
       linkedKeys = new Set(candidates.filter((candidate) => candidate.linked).map((candidate) => candidate.key));
       reportDraft = issue.summary;

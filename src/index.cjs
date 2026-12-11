@@ -5,6 +5,23 @@ const resolver = new Resolver();
 const TRIAGE_URL = 'https://fixloop-nine.vercel.app/api/triage';
 const validIssueKey = (value) => typeof value === 'string' && /^[A-Z][A-Z0-9_]{0,19}-[0-9]{1,12}$/.test(value);
 const cleanSummary = (value) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 240) : '';
+const searchStopWords = new Set('about after again all also am an and any are as at be because been before being between both but by can could did do does doing down during each few for from further had has have having he her here hers herself him himself his how i if in into is it its itself just me more most my myself no nor not of off on once only or other our ours ourselves out over own same she should so some such than that the their theirs them themselves then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours'.split(' '));
+
+function plainText(value) {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.map(plainText).filter(Boolean).join(' ');
+  if (!value || typeof value !== 'object') return '';
+  if (value.type === 'text' && typeof value.text === 'string') return value.text;
+  return Array.isArray(value.content) ? plainText(value.content) : '';
+}
+
+function searchKeywords(value) {
+  const counts = new Map();
+  for (const word of String(value).toLowerCase().match(/[a-z0-9]{3,}/g) || []) {
+    if (!searchStopWords.has(word) && !/^\d+$/.test(word)) counts.set(word, (counts.get(word) || 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, 8).map(([word]) => word);
+}
 
 async function currentIssueKey(context, payloadIssueKey) {
   const contextKey = context?.extension?.issue?.key;
@@ -25,24 +42,38 @@ resolver.define('getIssueContext', async ({ payload, context }) => {
   if (!response.ok) throw new Error(`Jira returned ${response.status}`);
   const data = await response.json();
   const summary = data.fields?.summary || 'Untitled issue';
+  const description = plainText(data.fields?.description).replace(/\s+/g, ' ').trim().slice(0, 1800);
   const projectKey = data.fields?.project?.key;
   if (!projectKey || !/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw new Error('Could not determine the Jira project.');
-  // Search across projects so service-desk reports can find engineering work.
-  // Jira applies the current user's permissions to this query.
-  const jql = 'issuetype = Bug AND statusCategory != Done ORDER BY updated DESC';
+  // Filter Bugs by the current report's strongest words. Jira's `text` field
+  // searches Summary, Description, Environment, Comments, and text custom fields.
+  // Jira still applies the signed-in user's permissions to this cross-project query.
+  const keywords = searchKeywords(`${summary} ${description}`);
+  if (!keywords.length) throw new Error('Add a few descriptive words to the Jira summary or description so FixLoop can search for related work.');
+  const keywordQuery = keywords.map((word) => `text ~ "${word}"`).join(' OR ');
+  const jql = `issuetype = Bug AND statusCategory != Done AND (${keywordQuery})`;
   const search = await api.asUser().requestJira(
-    route`/rest/api/3/search/jql?jql=${jql}&fields=summary,status,issuetype,project&maxResults=50`,
-    { headers: { Accept: 'application/json' } }
+    route`/rest/api/3/search/jql`,
+    {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jql,
+        fields: ['summary', 'description', 'status', 'issuetype', 'project'],
+        maxResults: 100
+      })
+    }
   );
   if (!search.ok) throw new Error(`Jira could not search for related Bugs (${search.status}).`);
   const results = await search.json();
   const linkedKeys = new Set((data.fields?.issuelinks || []).filter((link) => link.type?.name === 'Relates').map((link) => link.inwardIssue?.key || link.outwardIssue?.key).filter(Boolean));
   return {
     mode: 'jira',
-    issue: { key: issueKey, summary, status: data.fields?.status?.name || 'Unknown', project: projectKey },
+    issue: { key: issueKey, summary, description, status: data.fields?.status?.name || 'Unknown', project: projectKey },
     related: (results.issues || []).filter((item) => item.key !== issueKey).map((item) => ({
       key: item.key,
       summary: item.fields?.summary || 'Untitled issue',
+      description: plainText(item.fields?.description).replace(/\s+/g, ' ').trim().slice(0, 1800),
       status: item.fields?.status?.name || 'Unknown',
       kind: item.fields?.issuetype?.name || 'Jira issue',
       updated: `Project ${item.fields?.project?.key || 'Jira'}`,

@@ -16,11 +16,11 @@ Support teams often have to search manually for an engineering issue that alread
 
 ### What it does
 
-FixLoop adds a panel to Jira issues. It searches open Bugs the signed-in user can access across projects, ranks candidates using visible word and synonym matches, and shows why each candidate matched. A person chooses whether to create a Jira **Relates** link. The app can also prepare a concise engineering handoff and customer update for review.
+FixLoop adds a panel to Jira issues. It extracts keywords from the current issue's summary and description, searches for open Bugs the signed-in user can access across projects, and ranks candidates using both summaries and descriptions. The panel shows shared terms and a description excerpt so a person can inspect the evidence before choosing whether to create a Jira **Relates** link. The app can also prepare a concise engineering handoff and customer update for review.
 
 ### How I built it
 
-The Jira app is built on Atlassian Forge. A Forge resolver reads the current issue, searches Jira with the user's permissions, and creates a link only after the user selects **Link in Jira**. The interface is JavaScript and Vite. The Vercel demo uses synthetic sample reports; Groq and Supabase are optional services and are not required for the basic demo.
+The Jira app is built on Atlassian Forge. A Forge resolver reads the current issue, performs a keyword-filtered Jira full-text search with the user's permissions, and returns descriptions for client-side ranking. The panel creates a link only after the user selects **Link in Jira**. The interface is JavaScript and Vite. The Vercel demo uses synthetic sample reports; Groq and Supabase are optional services and are not required for the basic demo.
 
 ### Challenges we ran into
 
@@ -36,7 +36,7 @@ Putting recommendations beside the Jira issue reduces context switching. Clear e
 
 ### What's next for FixLoop
 
-Next, I would test with support and engineering teams, measure whether cross-project suggestions save time, and improve matching with feedback while keeping every suggested action reviewable.
+Next, I would ask two or three support practitioners to try the workflow, gather their feedback, and refine the matching before measuring whether cross-project suggestions save time.
 
 ## Technology requirement
 

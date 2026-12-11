@@ -16,7 +16,7 @@ FixLoop ranks related reports using shared words and synonyms, shows the evidenc
 
 ### How I built it
 
-I built a responsive JavaScript and Vite demo with synthetic checkout reports. Vercel hosts the web app. The code includes optional Groq drafting, Supabase storage, and an Atlassian Forge integration scaffold; these services need credentials or Jira installation before those features are active.
+I built a responsive JavaScript and Vite demo with synthetic checkout reports and an Atlassian Forge Jira issue panel. The Forge app is deployed, installed, and tested in Jira: it searches for Bugs using the current report's keywords, compares summaries and descriptions, and creates a Jira link only after a person approves it. Vercel hosts the public demo. Groq drafting and Supabase persistence are optional; they need credentials, so the demo uses a local handoff draft when Groq is not configured.
 
 ### Challenges we ran into
 
@@ -24,7 +24,7 @@ As a solo builder, I had to keep the scope small and make sure a similarity scor
 
 ### Accomplishments that we're proud of
 
-The demo runs without API keys, explains its matches, and creates a handoff draft that a person can copy and review.
+The demo runs without API keys, explains its matches, shows description evidence, and creates a handoff draft that a person can copy and review. The Forge panel has also been installed and exercised on a Jira test site.
 
 ### What we learned
 
@@ -32,7 +32,7 @@ AI suggestions are more useful when people can see the evidence, understand the 
 
 ### What's next for FixLoop
 
-Install the Forge app in a sandbox Jira project and evaluate the matching with a support team before making impact claims.
+Ask two or three support practitioners to try FixLoop, collect their honest feedback, and use it to evaluate matching quality before making impact claims.
 
 ## Built with
 
@@ -46,4 +46,4 @@ JavaScript, Vite, CSS, Atlassian Forge, Jira, Vercel, Groq, Supabase, FirstPromp
 
 ## Demo notes
 
-Use the synthetic sample report. Edit it, refresh the matches, inspect the shared signals, add a candidate for review, and prepare/copy the handoff. Scores are text-overlap ranking signals, not probabilities or verified duplicates. The live Jira app, Groq drafts, and Supabase persistence need their setup first. Do not use real customer data or claim measured time savings.
+Use the synthetic sample report. Edit it, refresh the matches, inspect the shared signals and description snippets, add a candidate for review, and prepare/copy the handoff. Scores are text-overlap ranking signals, not probabilities or verified duplicates. The live Jira app requires a Jira installation; Groq drafts and Supabase persistence require optional credentials. Do not use real customer data or claim measured time savings.
