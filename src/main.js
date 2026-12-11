@@ -1,4 +1,5 @@
 import './style.css';
+import { invoke, view } from '@forge/bridge';
 
 const demoIssue = {
   key: 'SUP-1842',
@@ -211,7 +212,6 @@ async function generateHandoff() {
 
 async function requestTriage(payload) {
   if (liveJiraMode) {
-    const { invoke } = await import('@forge/bridge');
     const resolverName = payload.action === 'link' ? 'saveApprovedLink' : 'generateHandoff';
     return invoke(resolverName, payload);
   }
@@ -219,7 +219,8 @@ async function requestTriage(payload) {
     if (payload.action === 'link') return { saved: false, mode: 'local demo' };
     return { ...fallbackHandoff(), notice: 'Local preview draft. Add Groq and Supabase keys to the Vercel project to enable cloud services.' };
   }
-  const response = await fetch('/api/triage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const demoApiUrl = new URL('/api/triage', window.location.origin);
+  const response = await fetch(demoApiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'The draft service did not respond.');
   return result;
@@ -250,8 +251,16 @@ loadIssue();
 
 async function loadIssue() {
   try {
-    const { invoke } = await import('@forge/bridge');
-    const context = await invoke('getIssueContext');
+    const hostContext = await view.getContext();
+    const issueKey = hostContext?.extension?.issue?.key || hostContext?.platformContext?.issueKey;
+    if (!issueKey) {
+      if (hostContext?.extension?.type?.startsWith('jira:')) {
+        notice = 'Jira did not provide an issue key. Refresh the issue and open FixLoop again.';
+        render();
+      }
+      return;
+    }
+    const context = await invoke('getIssueContext', { issueKey });
     if (context?.issue) {
       issue = { ...issue, ...context.issue, details: 'Live Jira issue · Review suggestions before linking.' };
       candidates = context.related || [];
@@ -259,6 +268,15 @@ async function loadIssue() {
       reportDraft = issue.summary;
       liveJiraMode = true;
       render();
+    } else {
+      notice = 'FixLoop could not load this Jira issue. Check your Jira access, then refresh and try again.';
+      render();
     }
-  } catch { /* The standalone demo remains available outside an Atlassian host. */ }
+  } catch (error) {
+    if (window.location.hostname.endsWith('atlassian-dev.net')) {
+      console.error('FixLoop could not load Jira issue context.', error);
+      notice = 'FixLoop could not connect to Jira. Refresh the issue or ask your Jira admin to check the app installation.';
+      render();
+    }
+  }
 }
