@@ -67,7 +67,7 @@ In the Jira panel, the agent's explicit **Link in Jira** click creates a real Ji
 
 The project includes `vercel.json` and a Vite build configuration. Import the `Gayna754/fixloop` repository in Vercel and leave the project root at the repository root. The configured build command is `npm run vercel-build`; the output is `static/fixloop`. After setting secrets, redeploy so the production function can read them.
 
-The current live demo was created from the FixLoop folder. Link the Vercel project to this repository if you want each future GitHub push to deploy automatically.
+The Vercel project is connected to `Gayna754/fixloop`. Pushes to the connected production branch create Vercel deployments automatically.
 
 ## Jira / Forge scaffold
 
