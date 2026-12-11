@@ -15,7 +15,7 @@ FixLoop is a hackathon MVP for the gap between customer support and engineering.
 4. Add a candidate to the review set.
 5. Choose **Prepare handoff draft**, then copy the result. Every link and message stays under human control.
 
-The sample experience works without AI or database credentials. When those credentials are configured, the same controls call Groq and Supabase through the Vercel server function.
+The public sample works without credentials and always uses a deterministic local draft. The public endpoint cannot trigger paid AI requests or write to the database. Optional Groq drafting and Supabase audit storage are available only to authenticated Forge server calls.
 
 ## The five-tool stack
 
@@ -51,17 +51,18 @@ GROQ_API_KEY=your_server_side_key
 GROQ_MODEL=openai/gpt-oss-20b
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your_server_side_service_role_key
+FIXLOOP_TRIAGE_TOKEN=the_same_random_secret_in_forge_and_vercel
 ```
 
-For Supabase, run [`supabase/schema.sql`](supabase/schema.sql) in the project SQL editor, then redeploy Vercel after setting the environment variables. The public browser never receives the service-role key. Review the provider's current plan and rate limits before using an API key; the local demo itself needs no paid service.
+For Supabase, run [`supabase/schema.sql`](supabase/schema.sql) in the project SQL editor. Generate a long random `FIXLOOP_TRIAGE_TOKEN`, add it as a server-only Production environment variable in Vercel, and set the same value as an encrypted Forge production variable with `forge variables set --encrypt --environment production FIXLOOP_TRIAGE_TOKEN`. Then redeploy Vercel and Forge so the settings take effect. Keep the token and all provider keys out of source control. Without this token, the public demo stays local and Forge-created Jira links still work, but optional AI and Supabase logging remain off. Review provider plans and rate limits before enabling paid services.
 
 When configured:
 
-- Groq runs only after the agent asks for a draft. The app redacts basic email, phone, and long-number patterns and sends summaries only. The AI output is structured, bounded, and marked for human review.
-- Supabase receives a ticket-key pair only after the agent clicks **Add**. Triage telemetry stores an issue key, candidate count, and timestamp, not report text.
-- If Groq or Supabase is missing or unavailable, FixLoop explains the fallback and keeps the local demo usable.
+- Groq runs only after an authenticated Forge server call asks for a draft. The app redacts basic email, phone, and long-number patterns and sends summaries only. The AI output is structured, bounded, and marked for human review.
+- Supabase receives a ticket-key pair only after an authenticated Forge call follows the agent's explicit **Add** action. Triage telemetry stores an issue key, candidate count, and timestamp, not report text.
+- Public calls cannot use Groq or write to Supabase. If the server token or provider credentials are missing, FixLoop uses a local draft and Jira linking remains available.
 
-In the Jira panel, the agent's explicit **Link in Jira** click creates a real Jira **Relates** issue link. The panel can suggest issues across projects the signed-in user can access. The `write:jira-work` Forge scope is required for linking. The public Vercel sample stays in session-only mode unless Supabase is configured.
+In the Jira panel, the agent's explicit **Link in Jira** click creates a real Jira **Relates** issue link. The panel can suggest issues across projects the signed-in user can access. The `write:jira-work` Forge scope is required for linking. The public Vercel sample keeps link selections in the current session.
 
 ## Vercel deployment
 

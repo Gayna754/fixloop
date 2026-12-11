@@ -16,7 +16,7 @@ FixLoop ranks related reports using shared words and synonyms, shows the evidenc
 
 ### How I built it
 
-I built a responsive JavaScript and Vite demo with synthetic checkout reports and an Atlassian Forge Jira issue panel. The Forge app is deployed, installed, and tested in Jira: it searches for Bugs using the current report's keywords, compares summaries and descriptions, and creates a Jira link only after a person approves it. Vercel hosts the public demo. Groq drafting and Supabase persistence are optional; they need credentials, so the demo uses a local handoff draft when Groq is not configured.
+I built a responsive JavaScript and Vite demo with synthetic checkout reports and an Atlassian Forge Jira issue panel. The Forge app is deployed, installed, and tested in Jira: it searches for Bugs using the current report's keywords, compares summaries and descriptions, and creates a Jira link only after a person approves it. Vercel hosts the public demo. Public requests use a local handoff draft; optional Groq drafting and Supabase persistence require an authenticated Forge server call and configured credentials.
 
 ### Challenges we ran into
 
@@ -46,4 +46,4 @@ JavaScript, Vite, CSS, Atlassian Forge, Jira, Vercel, Groq, Supabase, FirstPromp
 
 ## Demo notes
 
-Use the synthetic sample report. Edit it, refresh the matches, inspect the shared signals and description snippets, add a candidate for review, and prepare/copy the handoff. Scores are text-overlap ranking signals, not probabilities or verified duplicates. The live Jira app requires a Jira installation; Groq drafts and Supabase persistence require optional credentials. Do not use real customer data or claim measured time savings.
+Use the synthetic sample report. Edit it, refresh the matches, inspect the shared signals and description snippets, add a candidate for review, and prepare/copy the handoff. Edited sample reports are matched on the text you enter; the original sample description is included only while using the unchanged sample. Scores are text-overlap ranking signals, not probabilities or verified duplicates. The live Jira app requires a Jira installation; Groq drafts and Supabase persistence require optional credentials and a shared server token. Do not use real customer data or claim measured time savings.

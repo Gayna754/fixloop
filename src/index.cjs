@@ -3,6 +3,10 @@ const { default: api, route, fetch: forgeFetch } = require('@forge/api');
 
 const resolver = new Resolver();
 const TRIAGE_URL = 'https://fixloop-nine.vercel.app/api/triage';
+const triageHeaders = () => ({
+  'Content-Type': 'application/json',
+  ...(process.env.FIXLOOP_TRIAGE_TOKEN ? { Authorization: `Bearer ${process.env.FIXLOOP_TRIAGE_TOKEN}` } : {})
+});
 const validIssueKey = (value) => typeof value === 'string' && /^[A-Z][A-Z0-9_]{0,19}-[0-9]{1,12}$/.test(value);
 const cleanSummary = (value) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 240) : '';
 const searchStopWords = new Set('about after again all also am an and any are as at be because been before being between both but by can could did do does doing down during each few for from further had has have having he her here hers herself him himself his how i if in into is it its itself just me more most my myself no nor not of off on once only or other our ours ourselves out over own same she should so some such than that the their theirs them themselves then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours'.split(' '));
@@ -96,7 +100,7 @@ resolver.define('generateHandoff', async ({ payload, context }) => {
 
   const response = await forgeFetch(TRIAGE_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: triageHeaders(),
     body: JSON.stringify({ action: 'triage', issue: { key: liveKey, summary }, candidates })
   });
   const result = await response.json();
@@ -143,7 +147,7 @@ resolver.define('saveApprovedLink', async ({ payload, context }) => {
   try {
     const response = await forgeFetch(TRIAGE_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: triageHeaders(),
       body: JSON.stringify({ action: 'link', issue: { key: liveKey }, relatedKey })
     });
     if (response.ok) storage = await response.json();

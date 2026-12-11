@@ -7,6 +7,11 @@ body{margin:0;min-width:320px;background:radial-gradient(ellipse at 12% 0%,#e9f4
 button,textarea{font:inherit}
 button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #58b58a;outline-offset:3px}
 .shell{max-width:1280px;margin:auto;padding:0 42px}
+.shell.jira-mode{max-width:none;padding:0 12px}
+.jira-mode .topbar,.jira-mode .hero,.jira-mode .how-it-works,.jira-mode>footer{display:none}
+.jira-mode .workspace{grid-template-columns:minmax(0,1fr);gap:10px}
+.jira-mode .panel{padding:14px;border-radius:10px}
+.jira-mode .main-column,.jira-mode .side-column{gap:10px}
 .topbar{height:72px;display:flex;align-items:center;gap:22px;border-bottom:1px solid #dfe7e6}
 .brand{font:700 22px 'Space Grotesk',sans-serif;letter-spacing:-1.1px;color:#142338;text-decoration:none;display:flex;align-items:center;gap:8px}
 .brand-mark{display:inline-grid;place-items:center;background:#d8f3e4;color:#178757;width:30px;height:30px;border-radius:9px;font-size:18px}

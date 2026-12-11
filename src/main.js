@@ -18,7 +18,7 @@ const demoCandidates = [
   { key: 'BUG-358', summary: 'Order confirmation page is slow after payment', status: 'Done', kind: 'Engineering bug', updated: 'Updated 1w ago' }
 ];
 
-const stopWords = new Set('a an and are as at be been but by can code did do does for from had has have how i in into is it its keeps of on or our page report remains after the then this to when with'.split(' '));
+const stopWords = new Set('a an and are as at be been but by can code did do does for from had has have how i in into is it its keeps of no not on or our page report remains after the then this to when with'.split(' '));
 const synonyms = new Map([
   ['coupon', 'discount'], ['voucher', 'discount'], ['promo', 'discount'], ['promotional', 'discount'], ['discount', 'discount'],
   ['spinner', 'loading'], ['spins', 'loading'], ['spinning', 'loading'], ['hangs', 'loading'], ['stuck', 'loading'], ['loading', 'loading'],
@@ -50,7 +50,8 @@ let notice = '';
 let liveJiraMode = false;
 
 function rankedCandidates() {
-  const reportText = `${reportDraft} ${issueDescription}`.trim();
+  const useDescription = liveJiraMode || reportDraft === demoIssue.summary;
+  const reportText = useDescription ? `${reportDraft} ${issueDescription}`.trim() : reportDraft;
   return candidates.map((candidate) => ({
     ...candidate,
     ...matchReport(reportText, `${candidate.summary} ${candidate.description || ''}`.trim())
@@ -59,7 +60,7 @@ function rankedCandidates() {
 }
 
 function matchLabel(score) {
-  if (score >= 55) return 'Strong signal';
+  if (score >= 35) return 'Strong signal';
   if (score >= 30) return 'Worth reviewing';
   if (score > 0) return 'Some overlap';
   return 'No clear overlap';
@@ -71,7 +72,7 @@ function render() {
   const linkedCount = linkedKeys.size;
   const app = document.querySelector('#app');
   app.innerHTML = `
-    <main class="shell">
+    <main class="shell ${liveJiraMode ? 'jira-mode' : ''}">
       <header class="topbar">
         <a class="brand" href="#top" aria-label="FixLoop home"><span class="brand-mark">↗</span>fixloop</a>
         <span class="mode-pill ${liveJiraMode ? 'live' : ''}" id="mode-pill">${liveJiraMode ? 'LIVE JIRA' : 'SAMPLE WORKSPACE'}</span>
@@ -106,7 +107,7 @@ function render() {
               const signals = candidate.shared.map((token) => ({ checkout: 'checkout', discount: 'discount code', loading: 'loading', complete: 'completion', apply: 'apply' }[token] || token));
               const description = candidate.description || '';
               const descriptionPreview = description.length > 190 ? `${description.slice(0, 190).trimEnd()}…` : description;
-              return `<article class="match-card ${candidate.score >= 55 ? 'match-strong' : ''}">
+              return `<article class="match-card ${candidate.score >= 35 ? 'match-strong' : ''}">
                 <div class="match-icon ${candidate.kind === 'Knowledge article' ? 'kb' : ''}" aria-hidden="true">${candidate.kind === 'Knowledge article' ? '▤' : '⌁'}</div>
                 <div class="match-copy"><div class="match-title"><strong>${escapeHtml(candidate.key)}</strong><span class="match-status">${escapeHtml(candidate.status)}</span></div><p>${escapeHtml(candidate.summary)}</p>${descriptionPreview ? `<div class="match-description"><strong>Description:</strong> ${escapeHtml(descriptionPreview)}</div>` : ''}<div class="match-reason">${signals.length ? `Shared signals: ${signals.map(escapeHtml).join(' · ')}` : 'No strong shared terms detected'}</div><div class="match-foot"><span>${escapeHtml(candidate.kind)} · ${escapeHtml(candidate.updated)}</span><span class="signal-badge">${matchLabel(candidate.score)}</span></div></div>
                 <div class="match-score" aria-label="${candidate.score} text overlap score"><strong>${candidate.score}</strong><small>signal</small></div>
@@ -161,7 +162,7 @@ function fallbackHandoff() {
     mode: 'local demo',
     summary: `${issue.summary}. Review the selected related work before assigning an owner or proposing a fix.`,
     evidence: selected.length ? selected.map((candidate) => `${candidate.key}: ${candidate.summary}`) : ['No related report has been selected yet. Review the suggested matches above.'],
-    checklist: ['Reproduce the report with the same checkout and discount-code steps.', 'Record the expected result and the observed result.', 'Confirm the affected browser, device, and app version with the reporter.'],
+    checklist: ['Reproduce the report using the reporter’s steps and affected feature.', 'Record the expected result and the observed result.', 'Confirm the affected browser, device, and app version with the reporter.'],
     customerUpdate: 'Thanks for reporting this. Our team is reviewing the details and checking for related reports. We will share a verified update when we know more.',
     signals
   };
@@ -223,9 +224,9 @@ async function requestTriage(payload) {
     const resolverName = payload.action === 'link' ? 'saveApprovedLink' : 'generateHandoff';
     return invoke(resolverName, payload);
   }
+  if (payload.action === 'link') return { saved: false, mode: 'local demo' };
   if (import.meta.env.DEV) {
-    if (payload.action === 'link') return { saved: false, mode: 'local demo' };
-    return { ...fallbackHandoff(), notice: 'Local preview draft. Add Groq and Supabase keys to the Vercel project to enable cloud services.' };
+    return { ...fallbackHandoff(), notice: 'Local preview draft. Optional AI and storage run only through authenticated Forge service calls.' };
   }
   const demoApiUrl = new URL('/api/triage', window.location.origin);
   const response = await fetch(demoApiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });

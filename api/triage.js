@@ -1,3 +1,5 @@
+import { timingSafeEqual } from 'node:crypto';
+
 const MAX_TEXT = 240;
 const MAX_KEY = 80;
 const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
@@ -5,6 +7,16 @@ const requestBuckets = new Map();
 
 const cleanText = (value, limit = MAX_TEXT) => String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit);
 const validKey = (value) => typeof value === 'string' && /^[A-Z][A-Z0-9_]{0,19}-[0-9]{1,12}$/.test(value);
+
+function hasServiceAuthorization(request) {
+  const expected = process.env.FIXLOOP_TRIAGE_TOKEN;
+  const header = request.headers.authorization || '';
+  const supplied = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!expected || !supplied) return false;
+  const expectedBytes = Buffer.from(expected);
+  const suppliedBytes = Buffer.from(supplied);
+  return expectedBytes.length === suppliedBytes.length && timingSafeEqual(expectedBytes, suppliedBytes);
+}
 
 function isRateLimited(request) {
   const forwarded = request.headers['x-forwarded-for'];
@@ -162,12 +174,14 @@ export default async function handler(request, response) {
     }
   }
   if (isRateLimited(request)) return response.status(429).json({ error: 'Too many requests. Please wait a minute and try again.' });
+  const serviceAuthorized = hasServiceAuthorization(request);
 
   const body = request.body && typeof request.body === 'object' ? request.body : {};
   const issueKey = validKey(body.issue?.key) ? body.issue.key : '';
   const issue = { key: issueKey || 'DEMO-1', summary: cleanText(body.issue?.summary) };
 
   if (body.action === 'link') {
+    if (!serviceAuthorized) return response.status(401).json({ error: 'Link persistence is available only to the authenticated FixLoop app.' });
     const relatedKey = validKey(body.relatedKey) ? body.relatedKey : '';
     if (!relatedKey) return response.status(400).json({ error: 'A valid related issue key is required.' });
     return response.status(200).json(await saveApprovedLink(issue.key, relatedKey));
@@ -181,9 +195,12 @@ export default async function handler(request, response) {
     selected: item?.selected === true
   })).filter((item) => item.summary) : [];
 
-  if (!process.env.GROQ_API_KEY) {
-    await logTriageEvent(issue.key, candidates.length);
-    return response.status(200).json({ ...deterministicDraft(issue, candidates), notice: 'Groq is not configured; using the local draft.' });
+  // The public demo gets a deterministic, key-free response. Only a Forge
+  // server call with the shared secret can trigger billable AI or persistence.
+  if (!serviceAuthorized || !process.env.GROQ_API_KEY) {
+    if (serviceAuthorized) await logTriageEvent(issue.key, candidates.length);
+    const notice = serviceAuthorized ? 'Groq is not configured; using the local draft.' : 'Public demo uses a local draft; optional AI is disabled.';
+    return response.status(200).json({ ...deterministicDraft(issue, candidates), notice });
   }
 
   const draft = await generateGroqDraft(issue, candidates);
