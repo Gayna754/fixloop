@@ -69,11 +69,15 @@ The project includes `vercel.json` and a Vite build configuration. Import the `G
 
 The Vercel project is connected to `Gayna754/fixloop`. Pushes to the connected production branch create Vercel deployments automatically.
 
-## Jira / Forge scaffold
+## Codegeist 2026 readiness
+
+[`CODEGEIST_2026_SUBMISSION.md`](CODEGEIST_2026_SUBMISSION.md) contains the Codegeist-specific story, category, setup checklist, and judge instructions. FixLoop already has a Forge Jira issue-panel module, but its Forge app is not yet registered or judge-installable. Do not submit the Vercel web-demo URL as the required Forge installation link.
+
+## Jira / Forge setup
 
 The `manifest.yml` and `src/resolver.js` define an issue panel that reads the current Jira issue, searches recent open bugs in the same project, creates a user-approved **Relates** link, and calls the Vercel server function for a draft. To install it, create an Atlassian developer site, install the Forge CLI, replace the placeholder app ID using `forge register`, build the app, then run `forge deploy` and `forge install`. Installation requests `read:jira-work` and `write:jira-work`; approve only on a Jira test site you control.
 
-The Forge panel has not been registered or installed on a live Jira site yet. Use synthetic data in the public demo until you have permission to connect a real workspace. Check Atlassian's current Forge requirements before deploying the scaffold.
+The Forge panel has not been registered or installed on a Jira site yet. The app ID in `manifest.yml` is still a placeholder, so it cannot be deployed or shared yet. After logging in to Forge, register the app, deploy it, install it on a development site, and enable sharing to create the judge installation link. Use only a site where you are authorized to test; the app requests write access to create links.
 
 ## Responsible use and current limits
 

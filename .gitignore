@@ -5,3 +5,4 @@ static/fixloop/
 .env.local
 .vercel/
 .forge/
+work/
