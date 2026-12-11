@@ -1,5 +1,4 @@
 import './style.css';
-import { invoke, view } from '@forge/bridge';
 
 const demoIssue = {
   key: 'SUP-1842',
@@ -212,6 +211,7 @@ async function generateHandoff() {
 
 async function requestTriage(payload) {
   if (liveJiraMode) {
+    const { invoke } = await import('@forge/bridge');
     const resolverName = payload.action === 'link' ? 'saveApprovedLink' : 'generateHandoff';
     return invoke(resolverName, payload);
   }
@@ -250,7 +250,9 @@ render();
 loadIssue();
 
 async function loadIssue() {
+  if (!window.location.hostname.endsWith('atlassian-dev.net')) return;
   try {
+    const { invoke, view } = await import('@forge/bridge');
     const hostContext = await view.getContext();
     const issueKey = hostContext?.extension?.issue?.key || hostContext?.platformContext?.issueKey;
     if (!issueKey) {
